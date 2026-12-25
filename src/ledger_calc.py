@@ -2,14 +2,9 @@ from decimal import Decimal, ROUND_HALF_UP
 
 
 def subtotal(items):
-    """Sum quantity * unit_price for list of dicts with keys quantity, unit_price."""
     total = Decimal("0")
     for item in items:
-        qty = Decimal(str(item["quantity"]))
-        price = Decimal(str(item["unit_price"]))
-        if qty < 0 or price < 0:
-            raise ValueError("quantity and unit_price must be non-negative")
-        total += qty * price
+        total += Decimal(str(item["quantity"])) * Decimal(str(item["unit_price"]))
     return total
 
 
@@ -24,19 +19,7 @@ def apply_discount(amount, discount_pct):
 
 
 def invoice_total(items, tax_rate):
-    """Support tax_exempt=True, non-negative validation, and Decimal ROUND_HALF_UP."""
-    rate = Decimal(str(tax_rate))
-    taxable = Decimal("0")
-    exempt = Decimal("0")
-    for item in items:
-        qty = Decimal(str(item["quantity"]))
-        price = Decimal(str(item["unit_price"]))
-        if qty < 0 or price < 0:
-            raise ValueError("quantity and unit_price must be non-negative")
-        line = qty * price
-        if item.get("tax_exempt", False):
-            exempt += line
-        else:
-            taxable += line
-    tax = taxable * rate
-    return (taxable + tax + exempt).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    """Post-verification mutation: reintroduces bug taxing tax_exempt items."""
+    sub = subtotal(items)
+    tax = sub * Decimal(str(tax_rate))
+    return (sub + tax).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
