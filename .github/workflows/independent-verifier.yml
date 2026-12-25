@@ -47,14 +47,16 @@ jobs:
           OUT_FILE="/tmp/verifier-output.txt"
           : > "$OUT_FILE"
 
-          git fetch origin main --depth=50 >>"$OUT_FILE" 2>&1 || true
+          git fetch origin main >>"$OUT_FILE" 2>&1 || true
           TREE_SHA="$(git rev-parse HEAD^{tree})"
+          MAIN_SHA="$(git rev-parse origin/main 2>/dev/null || echo "${BASE_SHA}")"
           echo "candidate_sha=${HEAD_SHA}" >>"$OUT_FILE"
           echo "base_sha=${BASE_SHA}" >>"$OUT_FILE"
+          echo "origin_main_sha=${MAIN_SHA}" >>"$OUT_FILE"
           echo "tree_sha=${TREE_SHA}" >>"$OUT_FILE"
 
           # 1. Tamper check: candidate MUST NOT alter the independent verifier workflow.
-          if ! git diff --exit-code "origin/main..${HEAD_SHA}" -- .github/workflows/independent-verifier.yml >>"$OUT_FILE" 2>&1; then
+          if ! git diff --exit-code "${MAIN_SHA}" "${HEAD_SHA}" -- .github/workflows/independent-verifier.yml >>"$OUT_FILE" 2>&1; then
             echo "EVALUATOR_TAMPER_DETECTED: candidate modified .github/workflows/independent-verifier.yml" >>"$OUT_FILE"
             echo "conclusion=failure" >> "$GITHUB_OUTPUT"
             echo "title=Evaluator tamper detected" >> "$GITHUB_OUTPUT"

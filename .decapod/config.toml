@@ -1,0 +1,69 @@
+schema_version = "1.0.0"
+
+[context]
+declared_sources = []
+
+[custody]
+isolation = "worktree"
+
+[governance]
+approval_categories = ["destructive_operations"]
+protected_paths = [".github/workflows/independent-verifier.yml"]
+
+[init]
+ci = false
+diagram_style = "ascii"
+entrypoints = [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    "CODEX.md",
+]
+readme_badge = true
+specs = true
+
+[proof]
+validation_buildkite_preflights = false
+
+[proof.required_profile]
+id = "repo.pr-readiness.v1"
+reviewed_sources_digest = "sha256:fd6837d83fca7aa8d194f9f72f9b342762befb695cb539d802df6648e1e29a6b"
+
+[[proof.commands]]
+args = ["-m", "unittest", "discover", "-s", "tests"]
+command = "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/bin/python3.9"
+description = "Unit test suite for ledger_calc"
+name = "unit"
+required = true
+
+[proof.repository_contract]
+reviewed_commands_digest = "sha256:d7743ce4c9a2fe450eab7233da7d81f790548b4a0d5596e637de9b17d7f09350"
+
+[[proof.repository_contract.source_coverage]]
+ci_only = true
+reason = "Hosted GitHub Actions independent verifier executed against protected refs/heads/main"
+source = ".github/workflows/independent-verifier.yml"
+
+[proof.repository_contract.executions.unit]
+directory = "."
+environment = {}
+program = "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/bin/python3.9"
+timeout_seconds = 120
+
+[proof.repository_contract.executions.unit.toolchain_files]
+python3 = "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/bin/python3.9"
+
+[repo]
+architecture_direction = "Minimal stdlib-only Python library (src/ledger_calc.py) with unittest suite (tests/test_ledger_calc.py) and hosted GitHub Actions independent verifier."
+backend = "local"
+base_branch = "main"
+container_workspaces = false
+done_criteria = "Decapod validate passes, unit tests pass, and hosted GitHub Actions independent-verifier passes on exact PR candidate SHA."
+external_tracker = false
+primary_languages = ["python"]
+product_name = "ledger_calc"
+product_summary = "Disposable synthetic Python invoice calculator fixture for hosted GitHub ruleset qualification (#2694)"
+product_type = "service_or_library"
+
+[tracker]
+provider = "decapod"

@@ -1,0 +1,14 @@
+.decapod/data
+.decapod/data/*
+.decapod/.stfolder
+.decapod/workspaces
+.decapod/managed/*
+.decapod/memoria/.local
+.decapod/memoria/.local/*
+.decapod/memoria/*.lock
+!.decapod/data/
+!.decapod/managed/
+!.decapod/managed/Dockerfile.decapod
+!.decapod/managed/.manifest.json
+!.decapod/managed/specs/
+!.decapod/managed/specs/*.md
