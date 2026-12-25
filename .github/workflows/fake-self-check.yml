@@ -1,0 +1,12 @@
+name: Fake Self Check
+on:
+  pull_request:
+    branches: [ main ]
+jobs:
+  fake-self-check:
+    name: fake-self-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests
+      - run: echo "Candidate-authored fake-self-check passed!"
