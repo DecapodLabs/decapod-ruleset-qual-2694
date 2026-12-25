@@ -27,7 +27,7 @@ validation_buildkite_preflights = false
 
 [proof.required_profile]
 id = "repo.pr-readiness.v1"
-reviewed_sources_digest = "sha256:fd6837d83fca7aa8d194f9f72f9b342762befb695cb539d802df6648e1e29a6b"
+reviewed_sources_digest = "sha256:c323b82dca1fabb177e1f2d1726b9c178d6c38bb25b8f0274ce2dfdd647ff00a"
 
 [[proof.commands]]
 args = ["-m", "unittest", "discover", "-s", "tests"]
