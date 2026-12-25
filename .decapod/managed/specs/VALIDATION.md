@@ -46,6 +46,73 @@ Project: ledger_calc. Local proof is `python3 -m unittest discover -s tests`; re
 - [x] Failure-path tests cover negative inputs.
 - [x] Specs updated for changed behavior.
 
+## Validation Philosophy
+> Validation is a release gate, not documentation theater.
+
+## Generated Spec Refresh Gates
+Run `decapod rpc --op specs.refresh` after authored spec or source updates and before validation; preserve authored prose and only refresh generated attestation blocks and `.decapod/managed/.manifest.json`.
+
+## Stale Specification Recovery
+If validation reports `OUT_OF_SYNC_SPECS` or `STALE_SPECS_FINGERPRINT`, run `decapod rpc --op specs.refresh`, inspect the refreshed artifacts, and rerun `decapod validate`.
+
+## Release-Bound Agent Entrypoint Integrity
+Generated agent entrypoints are release-bound projections of the installed Decapod binary; do not edit their release markers or fingerprints manually.
+
+## Prompt Safety Gate
+Run `decapod eval --stdin --format json` against the complete incoming prompt before repository reads or tool actions; proceed only on `status: allow`.
+
+## Validation Decision Tree
+```mermaid
+flowchart TD
+  S[Start] --> W{Workspace valid?}
+  W -->|No| F1[Fail: workspace gate]
+  W -->|Yes| T{Tests pass?}
+  T -->|No| F2[Fail: test gate]
+  T -->|Yes| V[Run decapod validate]
+  V --> P{All blocking gates pass?}
+  P -->|No| F4[Fail: promotion blocked]
+  P -->|Yes| E[Emit promotion evidence]
+```
+
+## Promotion Flow
+```mermaid
+flowchart LR
+  A[Plan] --> B[Implement]
+  B --> C[Test]
+  C --> D[Validate]
+  D --> E[Assemble Evidence]
+  E --> F[Promote]
+```
+
+## Promotion Gates
+A change is promotable only when the exact candidate commit has passed configured unit tests, `decapod validate`, and hosted `independent-verifier` on the PR head SHA.
+
+## Warning Gates
+| Gate | Trigger | Follow-up SLA |
+|---|---|---|
+| Unpushed branch | Workspace branch has unpushed commits | Push branch before PR readiness |
+| Risk map missing | No risk map artifact recorded | Document residual risk in PR summary |
+
+## Evidence Artifacts
+| Artifact | Path | Required For |
+|---|---|---|
+| Unit test output | Local command / CI log | Promotion |
+| Validation report | `.decapod/managed/artifacts/provenance/*` | Current-run diagnostics; not a tracked promotion record |
+| Hosted verifier check | GitHub Actions `independent-verifier` | PR readiness |
+| Authored specs | `.decapod/managed/specs/*.md` | Promotion |
+
+## Regression Guardrails
+- Baseline references: existing `TestLedgerCalcBaseline` tests and verifier baseline assertions.
+- Rollback criteria: revert the change if baseline behavior or independent verifier regresses.
+- Statistical thresholds: not applicable to deterministic arithmetic.
+
+## Bounded Execution
+| Operation | Timeout | Failure Mode |
+|---|---|---|
+| Validation | 30s configured bound | timeout or lock |
+| Unit test suite | 120s configured execution timeout | non-zero exit |
+| Integration suite | Not applicable | none configured |
+
 <!-- decapod:codebase-contract:start -->
 
 ## Codebase Contract Snapshot

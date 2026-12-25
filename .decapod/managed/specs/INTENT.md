@@ -98,6 +98,28 @@ Project: ledger_calc. The library in `src/ledger_calc.py` provides Decimal-based
 - A change to proof or promotion behavior updates [VALIDATION.md](./VALIDATION.md).
 - A breaking change requires an explicit migration trigger, compatibility note, rollback condition, and an agent-facing instruction.
 
+## Product View
+```mermaid
+flowchart LR
+  U[Caller] --> P[ledger_calc]
+  P --> O[Decimal invoice results]
+  O --> G[Unit tests + independent verifier]
+```
+
+## Inferred Baseline
+- Repository: ledger_calc
+- Product type: service_or_library
+- Primary languages: python
+- Detected surfaces: python
+
+## First Implementation Slice
+- [x] Implement tax-exempt line handling, negative value validation, and Decimal half-up rounding tests in the existing module and test suite.
+
+## Open Questions (with decision deadlines)
+| Question | Owner | Deadline | Decision |
+|---|---|---|---|
+| Should negative `tax_rate` raise `ValueError`? | ledger_calc maintainers | Next change | Not required by current request |
+
 <!-- decapod:codebase-contract:start -->
 
 ## Codebase Contract Snapshot

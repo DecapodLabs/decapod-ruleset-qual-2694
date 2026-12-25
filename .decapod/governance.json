@@ -16,6 +16,14 @@
       "proof_refs": [
         "unit: passed (11 tests)"
       ]
+    },
+    {
+      "id": "cp-tax-exempt-02",
+      "summary": "Restore required living-spec sections and approve governed plan",
+      "input_digest": "sha256:ab758cc6bb880f7d54f6f73d64fdb6a9ce9107dab84fb2fb89dba2fbe87c4520",
+      "proof_refs": [
+        "specs.refresh succeeded"
+      ]
     }
   ],
   "intents": {
@@ -43,31 +51,44 @@
   },
   "sections": {
     "plan": {
-      "constraints": {},
+      "constraints": {
+        "file_touch_budget": null,
+        "forbidden_paths": []
+      },
+      "deferred_questions": [],
+      "human_questions": [],
       "intent": "Add tiered tax-exempt handling, validation, and Decimal rounding tests to ledger_calc",
+      "phases": [],
       "proof_hooks": [
         "decapod validate"
       ],
       "schema_version": "1.1.0",
-      "state": "DRAFT",
+      "state": "APPROVED",
+      "stop_conditions": [],
       "title": "Add tiered tax-exempt handling, validation, and Decimal rounding tests to ledger_calc",
       "todo_ids": [
         "feat_01manqg1hrana2nd"
       ],
-      "updated_at": "1798173144Z"
+      "unknowns": [],
+      "unresolved_contradictions": [],
+      "updated_at": "1798173372Z"
     },
     "trajectory": {
       "active_boundaries": [
         "Current claimed task and isolated work branch"
       ],
-      "artifact_hash": "sha256:392cd4d39878d5992cd68259f22bc3a1b77f18b173def7bde1e7f3b4707fcdbb",
+      "artifact_hash": "sha256:017263992f9108f393cd3a4f229b917975bf2906f41b04e7a6e6f700119c6e52",
       "checks": [
+        {
+          "name": "spec_sections",
+          "status": "passed"
+        },
         {
           "name": "unit",
           "status": "passed"
         }
       ],
-      "current_phase": "implement",
+      "current_phase": "validate",
       "custody": {
         "events": [
           {
@@ -88,10 +109,17 @@
             "intent_id": "intent:change_01MANQHDB66YEQQAG52KPQZHGX",
             "kind": "trajectory_step_recorded",
             "sequence": 4
+          },
+          {
+            "detail": "trajectory:branch_01MANQHDGVDFX2RVCGX6SPD74Q",
+            "event_id": "event:5",
+            "intent_id": "intent:change_01MANQHDB66YEQQAG52KPQZHGX",
+            "kind": "trajectory_step_recorded",
+            "sequence": 5
           }
         ],
         "knowledge_candidates": [],
-        "next_sequence": 4,
+        "next_sequence": 5,
         "schema_version": "1.1.0",
         "trajectories": {
           "branch_01MANQHDGVDFX2RVCGX6SPD74Q": {
@@ -126,6 +154,26 @@
                 "validation_findings": [
                   "negative tax_rate validation remains outside requested scope"
                 ]
+              },
+              {
+                "action": "validate",
+                "custody_event_id": "event:5",
+                "observations": [
+                  ".decapod/managed/specs/ARCHITECTURE.md",
+                  ".decapod/managed/specs/INTENT.md",
+                  ".decapod/managed/specs/INTERFACES.md",
+                  ".decapod/managed/specs/SEMANTICS.md",
+                  ".decapod/managed/specs/VALIDATION.md",
+                  "Restored required spec sections and approved plan after first validation report"
+                ],
+                "proof_refs": [
+                  "spec_sections"
+                ],
+                "scope": [
+                  "root"
+                ],
+                "sequence": 5,
+                "validation_findings": []
               }
             ]
           }
@@ -136,7 +184,8 @@
       ],
       "destination": "pull request",
       "evidence": [
-        "11 unit tests passed including tax-exempt, validation, and half-up rounding cases"
+        "11 unit tests passed including tax-exempt, validation, and half-up rounding cases",
+        "Restored required spec sections and approved plan after first validation report"
       ],
       "inspected_files": [
         ".github/workflows/independent-verifier.yml",
@@ -155,7 +204,8 @@
       ],
       "next_transitions": [
         "Refine plan and declare falsifiable checks",
-        "commit candidate and run decapod validate"
+        "commit candidate and run decapod validate",
+        "rerun decapod validate"
       ],
       "repo_scope": [
         "root"

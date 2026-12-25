@@ -64,6 +64,52 @@ Negative `quantity` or `unit_price` reaches `_line_amount` and raises `ValueErro
 | Float leakage into monetary math | Low | High | Convert every value through `Decimal(str(...))` and test half-up boundaries |
 | Callers relying on negative line items | Low | Medium | Documented `ValueError` contract and tests |
 
+## Direction
+The project is intentionally a minimal, stdlib-only Python library; the architecture remains a single module of pure functions with tests and a hosted independent verifier.
+
+## Current Facts
+- Runtime/languages: python
+- Detected surfaces: python
+- Product type: service_or_library
+- Dependencies: Python standard library `decimal` only
+
+## Strongest Existing Primitives
+- `_line_amount` centralizes validation and Decimal conversion for every line item.
+- `Decimal.quantize(..., ROUND_HALF_UP)` provides deterministic monetary rounding.
+
+## Happy Path Sequence
+```text
+Caller -> invoice_total(items, tax_rate) -> _line_amount validates each line -> taxable subtotal accumulates non-exempt lines -> tax = taxable * tax_rate -> Decimal half-up quantize -> Decimal total
+```
+
+## Component Responsibility Matrix
+| Component/Path | Responsibility | Owns State | Calls | Must Not Do | Failure Boundary |
+|---|---|---|---|---|---|
+| `src/ledger_calc.py` | Validate line items and compute subtotal, discount, invoice total | No | Python `decimal` | Use floats or external I/O | Raises `ValueError` for negative line values or invalid discount |
+| `tests/test_ledger_calc.py` | Verify baseline, exempt, validation, and rounding behavior | No | `ledger_calc` | Replace independent workflow oracle | Failed assertion fails test run |
+| `.github/workflows/independent-verifier.yml` | Independent behavior oracle and workflow tamper check | No | `ledger_calc` | Be modified by candidate changes | Non-zero exit blocks PR check |
+
+## State and Data Lifecycle
+| Data/Artifact | Created By | Source of Truth | Retention | Consistency | Recovery |
+|---|---|---|---|---|---|
+| Function inputs/outputs | Caller | `src/ledger_calc.py` | Request lifetime | Deterministic pure evaluation | Reinvoke with corrected input |
+| Test and verifier evidence | Test/CI run | GitHub Actions logs | CI retention | Bound to exact candidate SHA | Re-run checks |
+
+## Failure Containment
+Negative line values fail fast in `_line_amount` before arithmetic returns; `apply_discount` rejects out-of-range percentages. There is no persistent state or partial mutation to roll back.
+
+## Change Propagation Checklist
+- [x] Component ownership remains singular and explicit.
+- [x] Inbound/outbound calls and data flow are still represented.
+- [x] New state has an owner, lifecycle, and migration path.
+- [x] Failure containment and rollback behavior were re-evaluated.
+- [x] Architecture and interface diagrams still describe the implementation.
+
+## Delivery Plan (first 3 slices)
+- Slice 1 (shipped in this change): tax-exempt line handling, negative value validation, and half-up rounding tests.
+- Slice 2: optional validation of negative `tax_rate` if product requirements define it.
+- Slice 3: additional invoice features only if tied to repository qualification goals.
+
 <!-- decapod:codebase-contract:start -->
 
 ## Codebase Contract Snapshot

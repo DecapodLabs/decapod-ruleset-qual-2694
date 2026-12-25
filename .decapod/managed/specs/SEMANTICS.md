@@ -51,6 +51,17 @@ Not applicable: pure function evaluation is deterministic from its arguments; in
 ## Language Note
 - Primary language inferred: python
 
+## Transition Contract
+| Current State | Trigger | Preconditions | State Mutation | Emitted Evidence | Next State |
+|---|---|---|---|---|---|
+| Caller input | `invoice_total` invoked | Line items valid and non-negative | None (pure) | Returned `Decimal` total | Complete |
+| Caller input | Invalid negative line item | None | None (pure) | `ValueError` raised | Rejected |
+
+## Invariant Violation Response
+- Checked before returning any line arithmetic: negative quantity/unit price raises `ValueError`.
+- No persistence exists, so no post-persistence invariant check is needed.
+- Failed calls are rejected, not retried; caller corrects input.
+
 <!-- decapod:codebase-contract:start -->
 
 ## Codebase Contract Snapshot
