@@ -1,151 +1,83 @@
 # Architecture
 
 ## Project Purpose
-Disposable synthetic Python invoice calculator fixture for hosted GitHub ruleset qualification (#2694)
+Disposable synthetic Python invoice calculator fixture used to qualify hosted GitHub repository ruleset protection for DecapodLabs/decapod#2694.
 
 ## Authoring Scope and Evidence
-Project: ledger_calc. This is an initial authoring scaffold, not an implementation attestation.
-
-Describe the configured project from purpose to architecture to implementation depth. Start with the whole product: its users, problem, outcomes, and boundaries; then explain the system and its components, interfaces, state, operations, security, and proof. Ground factual prose in the repository's config, README/product documentation, source paths and symbols, contracts, and tests. Distinguish implemented behavior, intended behavior, assumptions, and unresolved gaps. A narrow task changes the relevant part of this whole-project account; it must not replace project-wide identity with the latest task, release workflow, or tooling. Record task-specific scope and evidence in the current change's governance record. Templates and declared capabilities are authoring/proof obligations, not evidence that a runtime guarantee exists. Preserve authored prose during generated refreshes. If configured metadata and explicit project-level sections are absent, leave project identity unknown and ask for or author grounded context rather than promoting an arbitrary legacy/task line.
-
-Use the seeded context below as a starting point to verify against repository sources. Replace example diagrams, suggested controls, targets, tables, and blank fields with source-grounded prose; mark non-applicable topics with a reason. Do not adopt a store, queue, server, CI provider, replay guarantee, or service level merely because it appears in a template.
-
-## Direction
-Architecture is not established by repository shape; inspect entrypoints, components, and their interactions.
+Project: ledger_calc. The entire runtime is `src/ledger_calc.py`; tests live in `tests/test_ledger_calc.py`; hosted proof lives in `.github/workflows/independent-verifier.yml`.
 
 ## System Overview
-Explain how ledger_calc's main components fulfill the project purpose above.
-Start at the whole-system boundary, then trace the primary workflows down to
-implementation paths and symbols. Explain why the boundaries exist and which
-tradeoffs or limitations they create. Link to evidence for each factual claim.
-
-## Current Facts
-- Runtime/languages: python
-- Detected surfaces/framework hints: python
-- Product type: service_or_library
+`ledger_calc` is a single-module stdlib-only Python library. Callers pass lists of line-item mappings to `subtotal` or `invoice_total`, and optionally scalar amounts to `apply_discount`. All arithmetic uses `decimal.Decimal`; output is deterministic and has no side effects.
 
 ## Architecture Map
-Document the actual component boundaries and source paths in this repository.
-Do not infer a directory layout from the project's language or product type.
+- `src/ledger_calc.py`: `_line_amount` validates quantity/unit price and computes line amounts; `subtotal` sums all lines; `apply_discount` validates and applies percentage discounts; `invoice_total` separates taxable from exempt lines, computes tax on taxable lines only, and rounds half-up.
+- `tests/test_ledger_calc.py`: `unittest` suite covering baseline, tax-exempt handling, validation, and rounding.
+- `.github/workflows/independent-verifier.yml`: protected workflow that runs an independent behavior oracle against the PR head SHA.
 
 ## Data Flows
-Trace real inputs through the owning components to observable outcomes.
-Name each source path or symbol, state owner if any, and failure boundary;
-distinguish verified behavior from proposed changes and unresolved questions.
-
-## Strongest Existing Primitives
-- Define the strongest existing primitives in the codebase (e.g., helper utilities, base controllers, data access layers).
+Line-item input -> `_line_amount` validation/conversion with `Decimal(str(...))` -> `subtotal` (all lines) and taxable accumulator in `invoice_total` -> tax on taxable lines -> quantize `0.01` with `ROUND_HALF_UP` -> returned `Decimal`.
 
 ## Topology
-Illustrative shape only; replace with the observed whole-project topology.
 ```text
-Actor / Input -> Project Entrypoint -> Component Boundary -> Observable Outcome
+Caller (tests / workflow oracle) -> src/ledger_calc.py pure functions -> Decimal result or ValueError
 ```
 
 ## Store Boundaries
-Describe state ownership and consistency only where supported by source evidence;
-if the project has no persistent store, say so and identify the relevant sources.
-
-## Happy Path Sequence
-Illustrative shape only; replace with a source-grounded end-to-end workflow.
-```text
-Actor -> Project: Input (confirm contract)
-Project -> Actor: Outcome (confirm behavior)
-```
+No persistent store, cache, or external dependency exists. All state is local to a function call.
 
 ## Error Path
-Trace an actual failure from its origin to the caller-visible result and recovery.
-Do not assume database transactions, automatic retries, or side-effect rollback.
+Negative `quantity` or `unit_price` reaches `_line_amount` and raises `ValueError` before a total is returned. Invalid `discount_pct` raises `ValueError` in `apply_discount`. Callers recover by correcting input values.
 
 ## Execution Path
-- Ingress parse + validation:
-- Policy/interlock checks:
-- Core execution + persistence:
-- Verification and artifact emission:
+- Ingress parse + validation: `_line_amount` converts values to `Decimal` and checks non-negativity; `apply_discount` checks percentage bounds.
+- Policy/interlock checks: none beyond runtime repository rulesets and Decapod validation.
+- Core execution + persistence: pure Decimal arithmetic with no persistence.
+- Verification and artifact emission: unit tests, Decapod validation, and hosted independent verifier.
 
 ## Concurrency and Runtime Model
-- Execution model:
-- Isolation boundaries:
-- Backpressure strategy:
-- Shared state synchronization:
+- Execution model: in-process synchronous pure functions.
+- Isolation boundaries: stateless function calls.
+- Backpressure strategy: not applicable.
+- Shared state synchronization: not applicable.
 
 ## Deployment Topology
-- Runtime units:
-- Region/zone model:
-- Rollout strategy (blue/green/canary):
-- Rollback trigger and blast-radius scope:
+- Runtime units: Python module imported by callers.
+- Region/zone model: not applicable.
+- Rollout strategy: pull request gated by repository ruleset and `independent-verifier`.
+- Rollback trigger and blast-radius scope: revert the change; impact is limited to callers of `ledger_calc`.
 
 ## Data and Contracts
-- Inbound contracts (CLI/API/events):
-- Outbound dependencies (datastores/queues/external APIs):
-- Data ownership boundaries:
-- Schema evolution + migration policy:
-
-## Component Responsibility Matrix
-| Component/Path | Responsibility | Owns State | Calls | Must Not Do | Failure Boundary |
-|---|---|---|---|---|---|
-| Entrypoint | Parse, authenticate, and normalize input | Request context | Core boundary | Apply domain mutations directly | Typed input error |
-| Core/domain | Enforce invariants and execute the workflow | Domain state | Interfaces and stores | Bypass policy or validation | Transaction/error result |
-| Persistence adapter | Commit and retrieve canonical state | Store representation | Database/queue | Become a second source of truth | Retryable storage error |
-| Verification | Produce evidence for promotion | Proof artifacts | Test/runtime surfaces | Declare success without checks | Failed/unsupported proof |
-
-## State and Data Lifecycle
-| Data/Artifact | Created By | Source of Truth | Retention | Consistency | Recovery |
-|---|---|---|---|---|---|
-| User/domain state | | | | | |
-| Derived/read state | | | | | |
-| Audit/provenance evidence | | | | | |
-| Temporary execution state | | | | | |
-
-## Failure Containment
-- For each boundary, describe what can fail and which side effects remain.
-- Cite the code and tests for rejection, retry, rollback, or compensation claims.
-- Record unsupported guarantees and unresolved recovery gaps explicitly.
-- Distinguish product runtime failures from delivery/proof failures in
-  [VALIDATION.md](./VALIDATION.md).
-
-## Change Propagation Checklist
-- [ ] Component ownership remains singular and explicit.
-- [ ] Inbound/outbound calls and data flow are still represented.
-- [ ] New state has an owner, lifecycle, and migration path.
-- [ ] Failure containment and rollback behavior were re-evaluated.
-- [ ] Architecture and interface diagrams still describe the implementation.
+- Inbound contracts: line-item mappings (`quantity`, `unit_price`, optional `tax_exempt`) and `tax_rate` per [INTERFACES.md](./INTERFACES.md).
+- Outbound dependencies: Python standard library `decimal` only.
+- Data ownership boundaries: none persisted.
+- Schema evolution + migration policy: additive optional fields; rejecting negative values is a documented compatibility change.
 
 ## ADR Register
 | ADR | Title | Status | Rationale | Date |
 |---|---|---|---|---|
-| ADR-001 | Initial topology choice | Proposed | Define first stable architecture | YYYY-MM-DD |
-
-## Delivery Plan (first 3 slices)
-- Slice 1 (ship first):
-- Slice 2:
-- Slice 3:
+| ADR-001 | Pure stdlib Decimal calculator | Accepted | Deterministic monetary behavior without dependencies | 2026-12-24 |
+| ADR-002 | Per-line tax-exempt flag | Accepted | Supports mixed taxable and exempt invoices with minimal contract change | 2026-12-24 |
 
 ## Risks and Mitigations
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Contract drift across components | Medium | High | Spec + schema checks in CI |
-| Runtime saturation under peak load | Medium | High | Capacity model + load tests |
+| Float leakage into monetary math | Low | High | Convert every value through `Decimal(str(...))` and test half-up boundaries |
+| Callers relying on negative line items | Low | Medium | Documented `ValueError` contract and tests |
 
-<!-- decapod:capability-overlay:persistent-state:start -->
+<!-- decapod:codebase-contract:start -->
 
-Generated capability obligations: `persistent-state` is declared for this project. These are decisions and proof requirements, not claims of implemented behavior. Resolve each against project source and tests; record unsupported or non-applicable mechanisms explicitly.
+## Codebase Contract Snapshot
 
-## Persistent State Architecture Overlay
+- Core modules (1): `ledger_calc.py`
+- Plugin/extension modules (0): none detected
+- Build manifests (0): none detected
+<!-- decapod:codebase-contract:end -->
 
-### State Ownership
-- Each entity type MUST have a designated state owner
-- State ownership boundaries MUST be explicitly documented
-- Cross-boundary state access MUST go through defined interfaces
+<!-- decapod:codebase-attestation:start -->
 
-### Transaction Boundaries
-- Multi-entity mutation atomicity and partial-failure treatment MUST be documented and proven for the selected store
-- Transaction boundaries MUST be documented in ARCHITECTURE.md
-- Document compensation or other partial-failure treatment if distributed operations exist
+## Codebase Attestation
 
-### Storage Abstraction
-- Storage ownership, consistency behavior, and access boundaries MUST be explicit
-- Portability or swappable implementations are project decisions, not universal requirements
-- Migration and rollback treatment MUST match the selected storage technology
-<!-- decapod:capability-overlay:persistent-state:end -->
-
+- Repository signal fingerprint: `1735a462f188cd87a550c1cd88b4a3cc552da16376b94fc6437c37dba60df271`
+- Significant implementation surfaces: `.github/` (1 files), `README.md/` (1 files), `src/` (1 files), `tests/` (1 files)
+- Refreshed from the current codebase by `decapod rpc --op specs.refresh`
+<!-- decapod:codebase-attestation:end -->

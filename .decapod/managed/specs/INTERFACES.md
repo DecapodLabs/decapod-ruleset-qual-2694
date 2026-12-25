@@ -1,131 +1,53 @@
 # Interfaces
 
 ## Project Purpose
-Disposable synthetic Python invoice calculator fixture for hosted GitHub ruleset qualification (#2694)
+Disposable synthetic Python invoice calculator fixture used to qualify hosted GitHub repository ruleset protection for DecapodLabs/decapod#2694.
 
 ## Authoring Scope and Evidence
-Project: ledger_calc. This is an initial authoring scaffold, not an implementation attestation.
+Project: ledger_calc. The public interface is the Python module `src/ledger_calc.py`, imported directly by tests and the independent workflow oracle. There is no network, CLI, or persisted interface.
 
-Describe the configured project from purpose to architecture to implementation depth. Start with the whole product: its users, problem, outcomes, and boundaries; then explain the system and its components, interfaces, state, operations, security, and proof. Ground factual prose in the repository's config, README/product documentation, source paths and symbols, contracts, and tests. Distinguish implemented behavior, intended behavior, assumptions, and unresolved gaps. A narrow task changes the relevant part of this whole-project account; it must not replace project-wide identity with the latest task, release workflow, or tooling. Record task-specific scope and evidence in the current change's governance record. Templates and declared capabilities are authoring/proof obligations, not evidence that a runtime guarantee exists. Preserve authored prose during generated refreshes. If configured metadata and explicit project-level sections are absent, leave project identity unknown and ask for or author grounded context rather than promoting an arbitrary legacy/task line.
-
-Use the seeded context below as a starting point to verify against repository sources. Replace example diagrams, suggested controls, targets, tables, and blank fields with source-grounded prose; mark non-applicable topics with a reason. Do not adopt a store, queue, server, CI provider, replay guarantee, or service level merely because it appears in a template.
-
-## Contract Principles
-- Prefer explicit schemas over implicit behavior.
-- Every mutating interface defines idempotency semantics.
-- Every failure path maps to a typed, documented error code.
-
-## Generated Contract Depth
-Generated interface specs should include:
-- API/CLI contracts with request/response schemas.
-- Read/write ownership for each storage path.
-- Idempotency and retry behavior for mutations.
-- Typed failure classes and recovery instructions.
-
-## API / RPC Contracts
-| Interface | Method | Request Schema | Response Schema | Errors | Idempotency |
+## Public API Contracts
+| Interface | Signature | Request Schema | Response Schema | Errors | Idempotency |
 |---|---|---|---|---|---|
-| `TODO` | `TODO` | `TODO` | `TODO` | `TODO` | `TODO` |
+| `subtotal` | `subtotal(items)` | Iterable of mappings with non-negative `quantity`, `unit_price` | `Decimal` sum of `quantity * unit_price` | `ValueError` if quantity or unit price is negative | Pure; same input yields same output |
+| `apply_discount` | `apply_discount(amount, discount_pct)` | Numeric or numeric string amount; percentage 0..100 | `Decimal` rounded half-up to 2 places | `ValueError` if `discount_pct` is outside 0..100 | Pure |
+| `invoice_total` | `invoice_total(items, tax_rate)` | Line items with optional `tax_exempt` boolean; fractional `tax_rate` | `Decimal` total rounded half-up to 2 places | `ValueError` if any quantity or unit price is negative | Pure |
 
-## Event Consumers
-| Consumer | Event | Ordering Requirement | Retry Policy | DLQ Policy |
-|---|---|---|---|---|
-| `TODO` | `TODO` | `TODO` | `TODO` | `TODO` |
-
-## Outbound Dependencies
-| Dependency | Purpose | SLA | Timeout | Circuit-Breaker |
-|---|---|---|---|---|
-| `TODO` | `TODO` | `TODO` | `TODO` | `TODO` |
-
-## Inbound Contracts
-- API / RPC entrypoints:
-- CLI surfaces:
-- Event/webhook consumers:
-- Repository-detected surfaces: python
-
-## Data Ownership
-- Source-of-truth tables/collections:
-- Cross-boundary read models:
-- Consistency expectations:
-
-## Error Taxonomy Example (service_or_library)
-```python
-class ApiError(Exception):
-    def __init__(self, code: str, message: str) -> None:
-        self.code = code
-        self.message = message
-        super().__init__(f"{code}: {message}")
-```
+## Tax-Exempt Semantics
+- An item is taxable unless `item.get("tax_exempt", False)` is truthy.
+- `subtotal(items)` sums all line amounts regardless of exemption.
+- `invoice_total(items, tax_rate)` adds tax only to the sum of non-exempt line amounts; exempt amounts are included in the total but not the tax base.
+- The final total is quantized with `Decimal("0.01")` and `ROUND_HALF_UP`.
 
 ## Failure Semantics
-| Failure Class | Retry/Backoff | Client Contract | Observability |
-|---|---|---|---|
-| Validation | No retry | 4xx typed error | warn log + metric |
-| Dependency timeout | Exponential backoff | 503 with retryable code | error log + alert |
-| Conflict | Conditional retry | 409 with conflict detail | info log + metric |
-
-## Timeout Budget
-| Hop | Budget (ms) | Notes |
+| Failure Class | Trigger | Client Contract |
 |---|---|---|
-| Client -> Edge/API | 500 | Includes auth + routing |
-| API -> Domain | 300 | Includes validation |
-| Domain -> Store/Dependency | 200 | Includes retry overhead |
-
-## Interface Versioning
-- Version strategy (`v1`, date-based, semver):
-- Backward-compatibility guarantees:
-- Deprecation window and removal policy:
-
-## CLI and Machine-Readable Contract
-| Surface | Invocation/Shape | Reads | Writes | Output Stability | Proof |
-|---|---|---|---|---|---|
-| Human CLI | | | | | |
-| JSON/automation | | | | | |
-| RPC/plugin | | | | | |
-| Event/file boundary | | | | | |
+| Invalid line item | `quantity < 0` or `unit_price < 0` | Raises `ValueError` before returning a total |
+| Invalid discount | `discount_pct < 0` or `discount_pct > 100` | Raises `ValueError` |
 
 ## Compatibility Matrix
 | Contract | Current Version | Consumers | Additive Changes | Breaking Changes | Migration Trigger |
 |---|---|---|---|---|---|
-| Request/input | | | | | |
-| Response/output | | | | | |
-| Persisted data | | | | | |
-| Events/artifacts | | | | | |
-
-## Observability Contract
-- Correlation/request identity:
-- Structured fields required on success:
-- Structured fields required on failure:
-- Audit events for sensitive mutations:
-- Metrics and traces that prove latency, retries, and outcomes:
+| Python module functions | 0.1 (repository snapshot) | `tests/test_ledger_calc.py`, `.github/workflows/independent-verifier.yml` | Optional `tax_exempt` field, validation errors | Rejecting negative line items | Any caller relying on negative values must validate or migrate |
 
 ## Interface Change Review
-- [ ] The owner and source of truth are named for every changed field.
-- [ ] Retry, idempotency, timeout, and conflict behavior are explicit.
-- [ ] Consumers can distinguish validation, authorization, conflict,
-  dependency, and internal failures.
-- [ ] Backward compatibility or migration instructions are published.
+- [x] The owner and source of truth (`src/ledger_calc.py`) are named for every changed field.
+- [x] Error behavior for negative line-item values is explicit.
+- [x] Backward compatibility note is published: existing non-negative calls keep their results; negative inputs now raise `ValueError`.
 
-<!-- decapod:capability-overlay:public-api:start -->
+<!-- decapod:codebase-contract:start -->
 
-Generated capability obligations: `public-api` is declared for this project. These are decisions and proof requirements, not claims of implemented behavior. Resolve each against project source and tests; record unsupported or non-applicable mechanisms explicitly.
+## Codebase Contract Snapshot
 
-## Public API Capability Overlay
+- CLI/RPC/protocol surfaces (0): none detected
+- Manifest authority path: `.decapod/managed/.manifest.json`
+<!-- decapod:codebase-contract:end -->
 
-### API Contract Requirements
-- All public endpoints MUST define explicit request/response schemas
-- Versioning strategy MUST be documented (URL path or header-based)
-- All public endpoints MUST implement idempotency for mutating operations
-- Rate limiting and pagination MUST be implemented for list endpoints
+<!-- decapod:codebase-attestation:start -->
 
-### Compatibility Guarantees
-- Backward-compatible changes ONLY within a version
-- Breaking changes require new version (v1, v2, etc.)
-- Deprecation and removal policy MUST be selected for this project and proven against its consumers
+## Codebase Attestation
 
-### Security Requirements
-- All public endpoints MUST implement authentication
-- Abuse-control enforcement point MUST be a documented project decision
-- Input validation MUST reject malformed requests with typed errors
-<!-- decapod:capability-overlay:public-api:end -->
-
+- Repository signal fingerprint: `1735a462f188cd87a550c1cd88b4a3cc552da16376b94fc6437c37dba60df271`
+- Significant implementation surfaces: `.github/` (1 files), `README.md/` (1 files), `src/` (1 files), `tests/` (1 files)
+- Refreshed from the current codebase by `decapod rpc --op specs.refresh`
+<!-- decapod:codebase-attestation:end -->

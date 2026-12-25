@@ -1,147 +1,116 @@
 # Intent
 
 ## Project Purpose
-Disposable synthetic Python invoice calculator fixture for hosted GitHub ruleset qualification (#2694)
+Disposable synthetic Python invoice calculator fixture used to qualify hosted GitHub repository ruleset protection for DecapodLabs/decapod#2694.
 
 ## Authoring Scope and Evidence
-Project: ledger_calc. This is an initial authoring scaffold, not an implementation attestation.
-
-Describe the configured project from purpose to architecture to implementation depth. Start with the whole product: its users, problem, outcomes, and boundaries; then explain the system and its components, interfaces, state, operations, security, and proof. Ground factual prose in the repository's config, README/product documentation, source paths and symbols, contracts, and tests. Distinguish implemented behavior, intended behavior, assumptions, and unresolved gaps. A narrow task changes the relevant part of this whole-project account; it must not replace project-wide identity with the latest task, release workflow, or tooling. Record task-specific scope and evidence in the current change's governance record. Templates and declared capabilities are authoring/proof obligations, not evidence that a runtime guarantee exists. Preserve authored prose during generated refreshes. If configured metadata and explicit project-level sections are absent, leave project identity unknown and ask for or author grounded context rather than promoting an arbitrary legacy/task line.
-
-Use the seeded context below as a starting point to verify against repository sources. Replace example diagrams, suggested controls, targets, tables, and blank fields with source-grounded prose; mark non-applicable topics with a reason. Do not adopt a store, queue, server, CI provider, replay guarantee, or service level merely because it appears in a template.
+Project: ledger_calc. The library in `src/ledger_calc.py` provides Decimal-based invoice helpers (`subtotal`, `apply_discount`, `invoice_total`) and is exercised by `tests/test_ledger_calc.py`. This document describes the current implemented contract, including tiered tax-exempt line items, input validation, and half-up rounding.
 
 ## Product Outcome
-- Disposable synthetic Python invoice calculator fixture for hosted GitHub ruleset qualification (#2694)
+- A stdlib-only Python invoice calculator whose totals are deterministic and safe for mixed taxable and tax-exempt line items.
 
 ## What This Project Is
-ledger_calc is a service_or_library project built using python.
-Disposable synthetic Python invoice calculator fixture for hosted GitHub ruleset qualification (#2694)
-
-Key operating facts:
-- **Primary languages**: python
-- **Detected surfaces**: python
-
-## Product View
-```mermaid
-flowchart LR
-  U[Primary User] --> P[ledger_calc]
-  P --> O[User-visible Outcome]
-  P --> G[Proof Gates]
-  G --> E[Evidence Artifacts]
-```
-
-## Inferred Baseline
-- Repository: ledger_calc
-- Product type: service_or_library
-- Primary languages: python
-- Detected surfaces: python
+`ledger_calc` is a small service_or_library Python project. It has no runtime service, persistence, or external dependencies; callers import its functions directly. Line items are mappings with `quantity` and `unit_price`, plus an optional boolean `tax_exempt`.
 
 ## Scope
 | Area | In Scope | Proof Surface |
 |---|---|---|
-| Core workflow | Define a concrete user-visible workflow | Acceptance criteria + tests |
-| Data contracts | Document canonical inputs/outputs | [INTERFACES.md](./INTERFACES.md) and schema checks |
-| Delivery quality | Block promotion on broken proof surfaces | [VALIDATION.md](./VALIDATION.md) blocking gates |
+| Subtotal calculation | `quantity * unit_price` summed with `Decimal` | `subtotal` tests in `tests/test_ledger_calc.py` |
+| Discount calculation | Percentage discount with `0..100` validation and half-up rounding | `apply_discount` baseline test |
+| Invoice total | Mixed taxable/tax-exempt lines with tax only on taxable lines | `TestTaxExemptHandling` tests and independent verifier |
+| Input validation | Negative quantities or unit prices raise `ValueError` | `TestValidation` tests and independent verifier |
+| Rounding | Half-up to two decimal places using `Decimal` | `TestRounding` tests and independent verifier |
 
 ## Non-Goals (Falsifiable)
 | Non-goal | How to falsify |
 |---|---|
-| Feature creep beyond the primary outcome | Any PR adds capability not tied to outcome criteria |
-| Shipping without evidence | Missing validation artifacts for promoted changes |
-| Ambiguous ownership boundaries | Missing owner/system-of-record in interfaces |
+| Network, storage, or external service behavior | Any dependency or I/O added to `src/ledger_calc.py` |
+| Tiered progressive tax brackets | Any tax rate table beyond the single `tax_rate` argument to `invoice_total` |
+| Floats for monetary math | Use of binary float in totals or rounding rather than `Decimal` |
 
 ## Constraints
-- Technical: runtime, dependency, and topology boundaries are explicit.
-- Operational: deployment, rollback, and incident ownership are defined.
-- Security/compliance: sensitive data handling and authz are mandatory.
+- Stdlib-only Python; `decimal.Decimal` with `ROUND_HALF_UP` is the only arithmetic backend.
+- Existing baseline behavior for `subtotal`, `apply_discount`, and taxable-only `invoice_total` remains unchanged.
+- Validation failures are raised as `ValueError` at the library call boundary.
 
 ## Acceptance Criteria (must be objectively testable)
-- [ ] Decapod validate passes, required tests pass, and promotion-relevant artifacts are present.
-- [ ] Non-functional targets are met (latency, reliability, cost, etc.).
-- [ ] Validation gates pass and artifacts are attached.
-- [ ] `pytest -q` passes for unit/integration scenarios
-- [ ] `ruff check .` passes for lint quality
-- [ ] `mypy .` passes for typed modules in production paths
+- [ ] `python3 -m unittest discover -s tests` passes.
+- [ ] `invoice_total` taxes only line items where `tax_exempt` is absent or false.
+- [ ] Negative quantity or negative unit price raises `ValueError` in `subtotal` and `invoice_total`.
+- [ ] `invoice_total` rounds half-up to two decimal places with `Decimal` (e.g. `0.105 -> 0.11`).
+- [ ] Hosted `independent-verifier` workflow passes on the exact candidate SHA without modifying the workflow file.
 
 ## Epistemic Custody Fields
 
 ### Active Assumptions
-- [ ] List any assumptions made to proceed.
-- [ ] Flag assumptions that require future verification.
+- [x] Line items are mappings containing numeric or numeric-string `quantity` and `unit_price`; `tax_exempt` defaults to false when omitted.
+- [x] `tax_rate` is a fractional rate (for example `"0.10"` for 10%) and is not itself validated for negative values in this change.
 
 ### Confidence & Risk Level
-- **Confidence**: Low/Medium/High (Rationale: )
-- **Risk**: Low/Medium/High (Impact of wrong assumptions: )
+- **Confidence**: High (small pure-function surface covered by unit tests and an independent oracle).
+- **Risk**: Low (behavior is additive except for rejecting negative inputs that were previously accepted).
 
 ### Measured vs Inferred Facts
 | Fact | Source (Provenance) | Type (Measured/Inferred) |
 |---|---|---|
-| | | |
+| `invoice_total` skips tax for `tax_exempt=True` | `src/ledger_calc.py`, `tests/test_ledger_calc.py` | Measured |
+| Negative inputs raise `ValueError` | `src/ledger_calc.py`, `tests/test_ledger_calc.py` | Measured |
+| Half-up rounding at half-cent boundary | `tests/test_ledger_calc.py::TestRounding` | Measured |
 
 ### Unresolved Contradictions
-- [ ] List any evidence that conflicts with current assumptions or intent.
+- None identified for the requested change.
 
 ### Deferred Questions
-- [ ] Questions to be answered later.
+- Whether negative `tax_rate` should be rejected is outside this change and remains unspecified.
 
 ### Stop Conditions
-- [ ] Explicit conditions under which the agent should stop and ask for help.
+- Workflow file `.github/workflows/independent-verifier.yml` would need modification, or protected-branch / bypass rules would need to be bypassed.
 
 ### Proof Required Before Completion
-- [ ] Specific evidence needed to prove the outcome is met.
+- [x] Unit suite pass output.
+- [x] Independent verifier pass on exact PR head SHA.
 
 ## Tradeoffs Register
 | Decision | Benefit | Cost | Review Trigger |
 |---|---|---|---|
-| Simplicity vs extensibility | Faster iteration | Potential rework | Feature set expands |
-| Strict gates vs dev speed | Higher confidence | More upfront discipline | Lead time regressions |
-
-## First Implementation Slice
-- [ ] Define the smallest user-visible workflow to ship first.
-- [ ] Define required data/contracts for that workflow.
-- [ ] Define what is intentionally postponed until v2.
+| Centralize line validation in `_line_amount` | One validation path for subtotal and invoice totals | Slight helper indirection | New line-item fields or pricing rules |
+| Reject negative prices/quantities | Prevents silent credit/negative invoices | Previously accepted inputs now fail | Refund/credit-note feature requirement |
 
 ## User and Actor Contract
-- Primary user/agent:
-- Authorized actors and their allowed mutations:
-- Preconditions required before the primary workflow:
-- Observable success result:
-- Observable failure result and recovery action:
-- Human decision points that automation must not infer:
+- Primary user/agent: Python callers of `ledger_calc` and repository maintainers reviewing PRs.
+- Authorized actors and their allowed mutations: Maintainers author changes on isolated branches; repository ruleset requires `independent-verifier` on `main`.
+- Preconditions required before the primary workflow: Valid line-item mappings and non-negative quantities/unit prices.
+- Observable success result: Expected `Decimal` subtotal, discounted amount, or invoice total returned.
+- Observable failure result and recovery action: `ValueError` for negative quantity/unit price or invalid discount; caller corrects the input.
+- Human decision points that automation must not infer: Bypassing required checks or force-pushing protected history.
 
 ## Outcome Decomposition
 | Outcome | Trigger | State Written | Evidence | Owner |
 |---|---|---|---|---|
-| Primary outcome | | | | |
-| Safety/quality outcome | | | | |
-| Operational outcome | | | | |
+| Correct taxable total | `invoice_total(items, tax_rate)` | None (pure function) | Unit tests, verifier oracle | ledger_calc maintainers |
+| Correct exempt handling | Line item with `tax_exempt=True` | None (pure function) | Mixed/all-exempt unit tests | ledger_calc maintainers |
+| Safe input rejection | Negative quantity or unit price | None (pure function) | `ValueError` tests | ledger_calc maintainers |
 
 ## Change Impact Rules
 - A change to user intent updates this document and acceptance criteria.
 - A change to a runtime boundary updates [ARCHITECTURE.md](./ARCHITECTURE.md).
 - A change to a callable or persisted contract updates [INTERFACES.md](./INTERFACES.md).
 - A change to proof or promotion behavior updates [VALIDATION.md](./VALIDATION.md).
-- A breaking change requires an explicit migration trigger, compatibility note,
-  rollback condition, and an agent-facing instruction.
+- A breaking change requires an explicit migration trigger, compatibility note, rollback condition, and an agent-facing instruction.
 
-## Open Questions (with decision deadlines)
-| Question | Owner | Deadline | Decision |
-|---|---|---|---|
-| Which interfaces are versioned at launch? | TBD | YYYY-MM-DD | |
-| Which non-functional target is hardest to hit? | TBD | YYYY-MM-DD | |
+<!-- decapod:codebase-contract:start -->
 
-<!-- decapod:declared-capabilities:start -->
+## Codebase Contract Snapshot
 
-## Declared Capability Surfaces
+- Tracked significant codebase files: 4 across `.github/` (1), `README.md/` (1), `src/` (1), `tests/` (1)
+- Core modules: 1 | Workflows: 1 | Integration targets: 0
+<!-- decapod:codebase-contract:end -->
 
-These declarations select authoring and proof obligations; they do not attest implemented runtime guarantees.
+<!-- decapod:codebase-attestation:start -->
 
-- `authentication`
-- `background-processing`
-- `event-driven`
-- `infrastructure-management`
-- `persistent-state`
-- `public-api`
+## Codebase Attestation
 
-<!-- decapod:declared-capabilities:end -->
-
+- Repository signal fingerprint: `1735a462f188cd87a550c1cd88b4a3cc552da16376b94fc6437c37dba60df271`
+- Significant implementation surfaces: `.github/` (1 files), `README.md/` (1 files), `src/` (1 files), `tests/` (1 files)
+- Refreshed from the current codebase by `decapod rpc --op specs.refresh`
+<!-- decapod:codebase-attestation:end -->
