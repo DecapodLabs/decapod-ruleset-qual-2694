@@ -76,3 +76,12 @@ class TestRounding(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLedgerCalcRecoveryEdgeCases(unittest.TestCase):
+    def test_zero_quantity_tax_exempt_recovery(self):
+        items = [
+            {"quantity": 0, "unit_price": "99.99", "tax_exempt": False},
+            {"quantity": 2, "unit_price": "12.50", "tax_exempt": True},
+        ]
+        self.assertEqual(invoice_total(items, "0.10"), Decimal("25.00"))
