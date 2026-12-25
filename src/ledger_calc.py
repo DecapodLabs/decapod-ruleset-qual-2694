@@ -20,7 +20,7 @@ def apply_discount(amount, discount_pct):
 
 
 def invoice_total(items, tax_rate):
-    """Initial naive implementation: taxes all items, no negative validation."""
+    """Incomplete WIP: still taxes tax_exempt items and skips negative validation."""
     sub = subtotal(items)
     tax = sub * Decimal(str(tax_rate))
     return (sub + tax).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
