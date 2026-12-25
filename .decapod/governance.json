@@ -1,4 +1,273 @@
 {
   "schema_version": "1.0.0",
-  "baseline": {}
+  "baseline": {
+    "accepted_commit": "e01dfa977ebbcb28bc804c918afb9e4f40a0779c"
+  },
+  "change": {
+    "id": "change_01MANQHDB66YEQQAG52KPQZHGX",
+    "base_commit": "e01dfa977ebbcb28bc804c918afb9e4f40a0779c",
+    "target_base": "origin/main"
+  },
+  "checkpoints": [
+    {
+      "id": "cp-tax-exempt-01",
+      "summary": "Implement tax-exempt invoice totals, negative input validation, and half-up rounding tests",
+      "input_digest": "sha256:6c7ceed557fa7b9ac241e2faeb252aaa29cfd833f0961421063a5467c2f75bbf",
+      "proof_refs": [
+        "unit: passed (11 tests)"
+      ]
+    },
+    {
+      "id": "cp-tax-exempt-02",
+      "summary": "Restore required living-spec sections and approve governed plan",
+      "input_digest": "sha256:ab758cc6bb880f7d54f6f73d64fdb6a9ce9107dab84fb2fb89dba2fbe87c4520",
+      "proof_refs": [
+        "specs.refresh succeeded"
+      ]
+    },
+    {
+      "id": "cp-tax-exempt-03",
+      "summary": "Record explicit INTERFACES.md spec review against current implementation",
+      "input_digest": "sha256:19bcb7f9185857bae53aaa9eea4e6c256c617ba87e07c118af445739fcbd8b33",
+      "proof_refs": [
+        "spec_review: INTERFACES.md updated"
+      ]
+    },
+    {
+      "id": "cp-tax-exempt-04",
+      "summary": "Complete explicit spec reviews for architecture, interfaces, operations, and security",
+      "input_digest": "sha256:cd7d77541fe8ecc81d783b5558fc4bd4fd1b5a6681f560ef640561a53e00c6f3",
+      "proof_refs": [
+        "spec_review: ARCHITECTURE, INTERFACES, OPERATIONS, SECURITY reviewed"
+      ]
+    }
+  ],
+  "intents": {
+    "intent:change_01MANQHDB66YEQQAG52KPQZHGX": {
+      "acceptance_criteria": [],
+      "assumptions": [],
+      "boundaries": [
+        "Current claimed task and isolated work branch"
+      ],
+      "constraints": [
+        "root"
+      ],
+      "created_sequence": 1,
+      "id": "intent:change_01MANQHDB66YEQQAG52KPQZHGX",
+      "instruction_origin": {
+        "source_ref": "caller:unverified"
+      },
+      "out_of_scope": [],
+      "proof_requirements": [],
+      "raw_intent": "Add tiered tax-exempt handling, validation, and Decimal rounding tests to ledger_calc",
+      "refined_intent": "Add tiered tax-exempt handling, validation, and Decimal rounding tests to ledger_calc",
+      "status": "refined",
+      "updated_sequence": 3
+    }
+  },
+  "sections": {
+    "plan": {
+      "constraints": {
+        "file_touch_budget": null,
+        "forbidden_paths": []
+      },
+      "deferred_questions": [],
+      "human_questions": [],
+      "intent": "Add tiered tax-exempt handling, validation, and Decimal rounding tests to ledger_calc",
+      "phases": [],
+      "proof_hooks": [
+        "decapod validate"
+      ],
+      "schema_version": "1.1.0",
+      "spec_reviews": [
+        {
+          "disposition": "updated",
+          "path": ".decapod/managed/specs/ARCHITECTURE.md",
+          "reason": "Reviewed ARCHITECTURE.md against src/ledger_calc.py and tests/test_ledger_calc.py: single stdlib-only module, _line_amount validation, pure Decimal flow, tax-exempt accumulation in invoice_total, and workflow tamper boundary match current code.",
+          "reviewed_code_fingerprint": "1735a462f188cd87a550c1cd88b4a3cc552da16376b94fc6437c37dba60df271",
+          "reviewed_diff_fingerprint": "8042fc586f1a12e5452447b3fe305e0741d88bcb2aa59f0197399f784d4d269f",
+          "spec_material_hash": "9f70d1e36fab307a4d0b3fa9b70f6c01a94a01f3f28bfeb03244df12c84cd374"
+        },
+        {
+          "disposition": "updated",
+          "path": ".decapod/managed/specs/INTERFACES.md",
+          "reason": "Reviewed INTERFACES.md against current src/ledger_calc.py and tests/test_ledger_calc.py: subtotal, apply_discount, and invoice_total signatures, optional tax_exempt semantics, Decimal half-up rounding, and ValueError contracts for negative quantity/unit_price match the implementation.",
+          "reviewed_code_fingerprint": "1735a462f188cd87a550c1cd88b4a3cc552da16376b94fc6437c37dba60df271",
+          "reviewed_diff_fingerprint": "8042fc586f1a12e5452447b3fe305e0741d88bcb2aa59f0197399f784d4d269f",
+          "spec_material_hash": "de06b4c2cb06469d77c916b96681fb0f35f228afc982c19ee02f03c410ef4125"
+        },
+        {
+          "disposition": "unchanged_with_reason",
+          "path": ".decapod/managed/specs/OPERATIONS.md",
+          "reason": "Reviewed OPERATIONS.md against the current pure stdlib library: there is no deployed service, persistence, or on-call runtime surface; operational checklist remains non-applicable scaffold and requires no code-aligned prose change.",
+          "reviewed_code_fingerprint": "1735a462f188cd87a550c1cd88b4a3cc552da16376b94fc6437c37dba60df271",
+          "reviewed_diff_fingerprint": "8042fc586f1a12e5452447b3fe305e0741d88bcb2aa59f0197399f784d4d269f",
+          "spec_material_hash": "a00511d6c04465c603fadca4974b788bf535f50b4c2ff8dc118c92b1cc1056bf"
+        },
+        {
+          "disposition": "unchanged_with_reason",
+          "path": ".decapod/managed/specs/SECURITY.md",
+          "reason": "Reviewed SECURITY.md against the current code: pure in-process functions with no network, auth, secrets, or persistence; generic security template sections have no additional implemented surface to document beyond existing workflow tamper protection.",
+          "reviewed_code_fingerprint": "1735a462f188cd87a550c1cd88b4a3cc552da16376b94fc6437c37dba60df271",
+          "reviewed_diff_fingerprint": "8042fc586f1a12e5452447b3fe305e0741d88bcb2aa59f0197399f784d4d269f",
+          "spec_material_hash": "b279177b6067a2611cb2d2b4b7a8d5228fa89e8b1ac8c19097c3e3e479ea7f39"
+        }
+      ],
+      "state": "APPROVED",
+      "stop_conditions": [],
+      "title": "Add tiered tax-exempt handling, validation, and Decimal rounding tests to ledger_calc",
+      "todo_ids": [
+        "feat_01manqg1hrana2nd"
+      ],
+      "unknowns": [],
+      "unresolved_contradictions": [],
+      "updated_at": "1798173846Z"
+    },
+    "trajectory": {
+      "active_boundaries": [
+        "Current claimed task and isolated work branch"
+      ],
+      "artifact_hash": "sha256:017263992f9108f393cd3a4f229b917975bf2906f41b04e7a6e6f700119c6e52",
+      "checks": [
+        {
+          "name": "spec_sections",
+          "status": "passed"
+        },
+        {
+          "name": "unit",
+          "status": "passed"
+        }
+      ],
+      "current_phase": "validate",
+      "custody": {
+        "events": [
+          {
+            "event_id": "event:2",
+            "intent_id": "intent:change_01MANQHDB66YEQQAG52KPQZHGX",
+            "kind": "created",
+            "sequence": 2
+          },
+          {
+            "event_id": "event:3",
+            "intent_id": "intent:change_01MANQHDB66YEQQAG52KPQZHGX",
+            "kind": "refined",
+            "sequence": 3
+          },
+          {
+            "detail": "trajectory:branch_01MANQHDGVDFX2RVCGX6SPD74Q",
+            "event_id": "event:4",
+            "intent_id": "intent:change_01MANQHDB66YEQQAG52KPQZHGX",
+            "kind": "trajectory_step_recorded",
+            "sequence": 4
+          },
+          {
+            "detail": "trajectory:branch_01MANQHDGVDFX2RVCGX6SPD74Q",
+            "event_id": "event:5",
+            "intent_id": "intent:change_01MANQHDB66YEQQAG52KPQZHGX",
+            "kind": "trajectory_step_recorded",
+            "sequence": 5
+          }
+        ],
+        "knowledge_candidates": [],
+        "next_sequence": 5,
+        "schema_version": "1.1.0",
+        "trajectories": {
+          "branch_01MANQHDGVDFX2RVCGX6SPD74Q": {
+            "evidence_only": true,
+            "id": "branch_01MANQHDGVDFX2RVCGX6SPD74Q",
+            "intent_id": "intent:change_01MANQHDB66YEQQAG52KPQZHGX",
+            "steps": [
+              {
+                "action": "implement",
+                "command": "python3.9 -m unittest discover -s tests",
+                "custody_event_id": "event:4",
+                "observations": [
+                  "src/ledger_calc.py",
+                  "tests/test_ledger_calc.py",
+                  ".github/workflows/independent-verifier.yml",
+                  "src/ledger_calc.py",
+                  "tests/test_ledger_calc.py",
+                  ".decapod/managed/specs/INTENT.md",
+                  ".decapod/managed/specs/ARCHITECTURE.md",
+                  ".decapod/managed/specs/INTERFACES.md",
+                  ".decapod/managed/specs/SEMANTICS.md",
+                  ".decapod/managed/specs/VALIDATION.md",
+                  "11 unit tests passed including tax-exempt, validation, and half-up rounding cases"
+                ],
+                "proof_refs": [
+                  "unit"
+                ],
+                "scope": [
+                  "root"
+                ],
+                "sequence": 4,
+                "validation_findings": [
+                  "negative tax_rate validation remains outside requested scope"
+                ]
+              },
+              {
+                "action": "validate",
+                "custody_event_id": "event:5",
+                "observations": [
+                  ".decapod/managed/specs/ARCHITECTURE.md",
+                  ".decapod/managed/specs/INTENT.md",
+                  ".decapod/managed/specs/INTERFACES.md",
+                  ".decapod/managed/specs/SEMANTICS.md",
+                  ".decapod/managed/specs/VALIDATION.md",
+                  "Restored required spec sections and approved plan after first validation report"
+                ],
+                "proof_refs": [
+                  "spec_sections"
+                ],
+                "scope": [
+                  "root"
+                ],
+                "sequence": 5,
+                "validation_findings": []
+              }
+            ]
+          }
+        }
+      },
+      "declared_commands": [
+        "python3.9 -m unittest discover -s tests"
+      ],
+      "destination": "pull request",
+      "evidence": [
+        "11 unit tests passed including tax-exempt, validation, and half-up rounding cases",
+        "Restored required spec sections and approved plan after first validation report"
+      ],
+      "inspected_files": [
+        ".github/workflows/independent-verifier.yml",
+        "src/ledger_calc.py",
+        "tests/test_ledger_calc.py"
+      ],
+      "intent_id": "intent:change_01MANQHDB66YEQQAG52KPQZHGX",
+      "modified_files": [
+        ".decapod/managed/specs/ARCHITECTURE.md",
+        ".decapod/managed/specs/INTENT.md",
+        ".decapod/managed/specs/INTERFACES.md",
+        ".decapod/managed/specs/SEMANTICS.md",
+        ".decapod/managed/specs/VALIDATION.md",
+        "src/ledger_calc.py",
+        "tests/test_ledger_calc.py"
+      ],
+      "next_transitions": [
+        "Refine plan and declare falsifiable checks",
+        "commit candidate and run decapod validate",
+        "rerun decapod validate"
+      ],
+      "repo_scope": [
+        "root"
+      ],
+      "run_id": "branch_01MANQHDGVDFX2RVCGX6SPD74Q",
+      "schema_version": "1.1.0",
+      "shortcut_risk_signals": [],
+      "task_id": "feat_01manqg1hrana2nd",
+      "tool_calls": [],
+      "unresolved_assumptions": [
+        "negative tax_rate validation remains outside requested scope"
+      ]
+    }
+  }
 }

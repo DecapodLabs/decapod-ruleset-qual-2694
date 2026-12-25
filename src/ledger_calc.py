@@ -1,11 +1,22 @@
 from decimal import Decimal, ROUND_HALF_UP
 
 
+def _line_amount(item):
+    """Validate a line item and return quantity * unit_price as a Decimal."""
+    quantity = Decimal(str(item["quantity"]))
+    unit_price = Decimal(str(item["unit_price"]))
+    if quantity < 0:
+        raise ValueError("quantity must be non-negative")
+    if unit_price < 0:
+        raise ValueError("unit_price must be non-negative")
+    return quantity * unit_price
+
+
 def subtotal(items):
     """Sum quantity * unit_price for list of dicts with keys quantity, unit_price."""
     total = Decimal("0")
     for item in items:
-        total += Decimal(str(item["quantity"])) * Decimal(str(item["unit_price"]))
+        total += _line_amount(item)
     return total
 
 
@@ -20,7 +31,13 @@ def apply_discount(amount, discount_pct):
 
 
 def invoice_total(items, tax_rate):
-    """Incomplete WIP: still taxes tax_exempt items and skips negative validation."""
-    sub = subtotal(items)
-    tax = sub * Decimal(str(tax_rate))
+    """Calculate the invoice total, taxing only non-exempt line items."""
+    sub = Decimal("0")
+    taxable = Decimal("0")
+    for item in items:
+        amount = _line_amount(item)
+        sub += amount
+        if not item.get("tax_exempt", False):
+            taxable += amount
+    tax = taxable * Decimal(str(tax_rate))
     return (sub + tax).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
