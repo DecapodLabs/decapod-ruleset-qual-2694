@@ -24,6 +24,14 @@
       "proof_refs": [
         "specs.refresh succeeded"
       ]
+    },
+    {
+      "id": "cp-tax-exempt-03",
+      "summary": "Record explicit INTERFACES.md spec review against current implementation",
+      "input_digest": "sha256:19bcb7f9185857bae53aaa9eea4e6c256c617ba87e07c118af445739fcbd8b33",
+      "proof_refs": [
+        "spec_review: INTERFACES.md updated"
+      ]
     }
   ],
   "intents": {
@@ -63,6 +71,16 @@
         "decapod validate"
       ],
       "schema_version": "1.1.0",
+      "spec_reviews": [
+        {
+          "disposition": "updated",
+          "path": ".decapod/managed/specs/INTERFACES.md",
+          "reason": "Reviewed INTERFACES.md against current src/ledger_calc.py and tests/test_ledger_calc.py: subtotal, apply_discount, and invoice_total signatures, optional tax_exempt semantics, Decimal half-up rounding, and ValueError contracts for negative quantity/unit_price match the implementation.",
+          "reviewed_code_fingerprint": "1735a462f188cd87a550c1cd88b4a3cc552da16376b94fc6437c37dba60df271",
+          "reviewed_diff_fingerprint": "8042fc586f1a12e5452447b3fe305e0741d88bcb2aa59f0197399f784d4d269f",
+          "spec_material_hash": "de06b4c2cb06469d77c916b96681fb0f35f228afc982c19ee02f03c410ef4125"
+        }
+      ],
       "state": "APPROVED",
       "stop_conditions": [],
       "title": "Add tiered tax-exempt handling, validation, and Decimal rounding tests to ledger_calc",
@@ -71,7 +89,7 @@
       ],
       "unknowns": [],
       "unresolved_contradictions": [],
-      "updated_at": "1798173372Z"
+      "updated_at": "1798173723Z"
     },
     "trajectory": {
       "active_boundaries": [
